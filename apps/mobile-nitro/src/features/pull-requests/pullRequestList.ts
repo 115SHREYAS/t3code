@@ -234,14 +234,6 @@ export function appendPullRequestListPage(
   };
 }
 
-/** Notices above the list, each once: environments sharing a project report the same error. */
-export function pullRequestListNotices(
-  failures: ReadonlyArray<string>,
-  errors: ReadonlyArray<{ readonly message: string }>,
-) {
-  return [...new Set([...failures, ...errors.map((error) => error.message)])];
-}
-
 /**
  * Rows from every environment that answered. Each environment keeps its copy so client-runtime's
  * `filterPullRequestList` can deduplicate while preferring connected rows and dropping stale
@@ -255,7 +247,7 @@ export function mergeEnvironmentPullRequestPages(
   }>,
 ) {
   const entries: Array<EnvironmentPullRequestListEntry> = [];
-  const errors: Array<{ readonly environmentId: EnvironmentId; readonly message: string }> = [];
+  const errors = [];
   const viewers: Record<string, string> = {};
   const localSearchHosts = new Set<string>();
   for (const { environmentId, pages } of sources) {
@@ -269,7 +261,7 @@ export function mergeEnvironmentPullRequestPages(
       if (!provider.searchesOnHost) localSearchHosts.add(`${environmentId} ${provider.host}`);
     }
     for (const error of pages.head.errors) {
-      errors.push({ environmentId, message: `${error.projectTitle}: ${error.message}` });
+      errors.push({ ...error, environmentId });
     }
   }
   return {

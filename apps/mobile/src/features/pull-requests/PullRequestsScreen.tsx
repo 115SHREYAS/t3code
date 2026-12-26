@@ -9,6 +9,7 @@ import {
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { useNavigation } from "@react-navigation/native";
+import { pullRequestListNotices } from "@t3tools/client-runtime/pull-request-list";
 import { useGT } from "gt-react-native";
 import { use, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "@effect/atom-react";
@@ -57,38 +58,58 @@ import {
 import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollRestoration";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 
-function PullRequestListError(props: { readonly message: string }) {
+function PullRequestListError(
+  props:
+    | { readonly message: string }
+    | { readonly details: ReturnType<typeof pullRequestListNotices>["details"] },
+) {
+  const gt = useGT();
   const [expanded, setExpanded] = useState(false);
+  const message =
+    "message" in props
+      ? props.message
+      : expanded
+        ? gt`Hide errors (${{ count: props.details.length }})`
+        : gt`Show errors (${{ count: props.details.length }})`;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={props.message}
-      accessibilityState={{ expanded }}
-      onPress={() => setExpanded((value) => !value)}
-      // A long press selects the text; collapsing under that selection crashes Android's
-      // smart-select animation, so it must not also count as a press.
-      onLongPress={() => undefined}
-      className="min-h-11 flex-row items-center gap-3 px-4 py-2.5 active:opacity-70"
-    >
-      <SymbolView
-        name="exclamationmark.triangle"
-        size={18}
-        tintColorClassName="accent-icon-muted"
-      />
-      <Text
-        selectable={expanded}
-        numberOfLines={expanded ? undefined : 1}
-        ellipsizeMode="tail"
-        className="min-w-0 flex-1 text-sm text-foreground-muted"
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={message}
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded((value) => !value)}
+        // A long press selects the text; collapsing under that selection crashes Android's
+        // smart-select animation, so it must not also count as a press.
+        onLongPress={() => undefined}
+        className="min-h-11 flex-row items-center gap-3 px-4 py-2.5 active:opacity-70"
       >
-        {props.message}
-      </Text>
-      <SymbolView
-        name={expanded ? "chevron.up" : "chevron.down"}
-        size={11}
-        tintColorClassName="accent-icon-muted"
-      />
-    </Pressable>
+        <SymbolView
+          name="exclamationmark.triangle"
+          size={18}
+          tintColorClassName="accent-icon-muted"
+        />
+        <Text
+          selectable={expanded && "message" in props}
+          numberOfLines={expanded ? undefined : 1}
+          ellipsizeMode="tail"
+          className="min-w-0 flex-1 text-sm text-foreground-muted"
+        >
+          {message}
+        </Text>
+        <SymbolView
+          name={expanded ? "chevron.up" : "chevron.down"}
+          size={11}
+          tintColorClassName="accent-icon-muted"
+        />
+      </Pressable>
+      {expanded && "details" in props
+        ? props.details.map(({ key, message }) => (
+            <Text key={key} selectable className="px-4 py-2 text-sm text-foreground-muted">
+              {message}
+            </Text>
+          ))
+        : null}
+    </>
   );
 }
 
@@ -248,6 +269,20 @@ export function PullRequestsScreen(
     ),
     servesPullRequests: (id) => configs.get(id)?.environment.capabilities.pullRequests === true,
   });
+  const notices = pullRequestListNotices(
+    result.data.errors.map((error) =>
+      error.projectTitle
+        ? error
+        : {
+            ...error,
+            projectTitle:
+              environments.find((environment) => environment.environmentId === error.environmentId)
+                ?.environmentLabel || gt({ context: "fallback name for a server" })`Environment`,
+          },
+    ),
+    projects,
+    entries.length > 0,
+  );
   const filters = usePullRequestListFilters({
     environments: environments.map((item) => ({
       id: item.environmentId,
@@ -387,14 +422,15 @@ export function PullRequestsScreen(
               }
               filters={filters}
             />
-            {result.data?.errors.length ? (
+            {notices.details.length > 0 ? (
               <View key={JSON.stringify(targets)}>
-                {result.data.errors.map((error) => (
-                  <PullRequestListError
-                    key={`${error.environmentId} ${error.projectTitle} ${error.message}`}
-                    message={`${error.projectTitle || environments.find((environment) => environment.environmentId === error.environmentId)?.environmentLabel || gt({ context: "fallback name for a server" })`Environment`}: ${error.message}`}
-                  />
-                ))}
+                {notices.grouped ? (
+                  <PullRequestListError details={notices.details} />
+                ) : (
+                  notices.details.map(({ key, message }) => (
+                    <PullRequestListError key={key} message={message} />
+                  ))
+                )}
               </View>
             ) : null}
           </>

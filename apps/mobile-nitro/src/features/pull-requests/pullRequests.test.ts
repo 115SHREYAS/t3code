@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   DEFAULT_PR_LIST_CONTROLS,
   filterPullRequestList,
+  pullRequestListNotices,
 } from "@t3tools/client-runtime/pull-request-list";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
@@ -20,7 +21,6 @@ import {
   nextPullRequestListInput,
   pullRequestListHead,
   pullRequestListInput,
-  pullRequestListNotices,
   pullRequestStatKey,
   readPullRequestStat,
   withAnsweredPullRequestStats,
@@ -138,18 +138,27 @@ describe("pull request list pagination and stats cache", () => {
     ]);
   });
 
-  it("shows each notice once when environments report the same project error", () => {
-    const error = { projectId, projectTitle: "code", message: "GitHub sign-in expired" };
-    const merged = mergeEnvironmentPullRequestPages(
-      [first, second].map((environmentId) => ({
-        environmentId,
-        pages: pullRequestListHead(null, listResult([], { errors: [error] })),
-      })),
-    );
-    expect(pullRequestListNotices(["Laptop: timed out"], merged.errors)).toEqual([
-      "Laptop: timed out",
-      "code: GitHub sign-in expired",
+  it("groups partial failures by project even when titles and credential errors match", () => {
+    const errors = Array.from({ length: 8 }, (_, index) => ({
+      projectId: ProjectId.make(`private-${index}`),
+      projectTitle: "code",
+      message: "GitHub sign-in expired. Sign in again.",
+    }));
+    const entries = [1, 2, 3].map((number) => entry(number, "2026-11-01T00:00:00Z"));
+    const merged = mergeEnvironmentPullRequestPages([
+      { environmentId: first, pages: pullRequestListHead(null, listResult(entries, { errors })) },
+      {
+        environmentId: second,
+        pages: pullRequestListHead(null, listResult([], { errors: [errors[0]!] })),
+      },
     ]);
+    const notices = pullRequestListNotices(merged.errors, [], merged.entries.length > 0);
+    expect(notices.grouped).toBe(true);
+    expect(notices.details).toHaveLength(8);
+    expect(new Set(notices.details.map((notice) => notice.key)).size).toBe(8);
+    expect(notices.details[0]?.message).toBe("code: GitHub sign-in expired. Sign in again.");
+    expect(pullRequestListNotices(merged.errors, [], false).grouped).toBe(false);
+    expect(pullRequestListNotices(merged.errors.slice(0, 1), [], true).grouped).toBe(false);
   });
 
   it("advances via cursors first, then truncated limit up to the cap", () => {

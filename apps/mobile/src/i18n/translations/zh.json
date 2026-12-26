@@ -1098,6 +1098,8 @@
   "cbfec98cfb7088bb": "无法加载 PR",
   "76f19bbff9d34c06": "没有匹配的 PR",
   "d8d33036a2394ac1": "所选环境中项目的 pull request 会显示在这里。",
+  "f3264a9142895b11": ["隐藏错误（", ["count"], "）"],
+  "9eeb4007423abe1f": ["显示错误（", ["count"], "）"],
   "41cad1acff9b5f6e": ["搜索，或 ", ["example"]],
   "9819662b315e6504": ["合并 ", ["term", "select", { "cr": "change request", "mr": "MR", "other": "PR" }]],
   "46662d828180d1bc": "标记为可供审查",

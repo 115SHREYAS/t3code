@@ -1098,6 +1098,8 @@
   "cbfec98cfb7088bb": "Nie udało się wczytać pull requestów",
   "76f19bbff9d34c06": "Brak pasujących pull requestów",
   "d8d33036a2394ac1": "Pull requesty z projektów wybranych środowisk pojawiają się tutaj.",
+  "f3264a9142895b11": ["Ukryj błędy (", ["count"], ")"],
+  "9eeb4007423abe1f": ["Pokaż błędy (", ["count"], ")"],
   "41cad1acff9b5f6e": ["Szukaj lub wpisz ", ["example"]],
   "9819662b315e6504": ["Scal ", ["term", "select", { "cr": "zgłoszenie zmiany", "mr": "merge requesta", "other": "pull requesta" }]],
   "46662d828180d1bc": "Oznacz jako gotowy do przeglądu",

@@ -1114,6 +1114,8 @@
   "cbfec98cfb7088bb": "Pull Requests konnten nicht geladen werden",
   "76f19bbff9d34c06": "Keine passenden Pull Requests",
   "d8d33036a2394ac1": "Pull Requests aus den Projekten der ausgewählten Umgebungen erscheinen hier.",
+  "f3264a9142895b11": ["Fehler ausblenden (", ["count"], ")"],
+  "9eeb4007423abe1f": ["Fehler anzeigen (", ["count"], ")"],
   "41cad1acff9b5f6e": ["Suchen oder ", ["example"]],
   "9819662b315e6504": [["term", "select", { "cr": "Änderungsanfrage mergen", "mr": "Merge Request mergen", "other": "Pull Request mergen" }]],
   "46662d828180d1bc": "Als bereit für Review markieren",

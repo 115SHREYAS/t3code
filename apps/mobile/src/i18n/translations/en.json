@@ -1098,6 +1098,8 @@
   "cbfec98cfb7088bb": "Couldn't load pull requests",
   "76f19bbff9d34c06": "No matching pull requests",
   "d8d33036a2394ac1": "Pull requests from the selected environments' projects appear here.",
+  "f3264a9142895b11": ["Hide errors (", ["count"], ")"],
+  "9eeb4007423abe1f": ["Show errors (", ["count"], ")"],
   "41cad1acff9b5f6e": ["Search, or ", ["example"]],
   "9819662b315e6504": ["Merge ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }]],
   "46662d828180d1bc": "Mark ready for review",

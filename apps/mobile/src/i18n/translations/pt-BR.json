@@ -1098,6 +1098,8 @@
   "cbfec98cfb7088bb": "Não foi possível carregar os pull requests",
   "76f19bbff9d34c06": "Nenhum pull request correspondente",
   "d8d33036a2394ac1": "Os pull requests dos projetos dos ambientes selecionados aparecem aqui.",
+  "f3264a9142895b11": ["Ocultar erros (", ["count"], ")"],
+  "9eeb4007423abe1f": ["Mostrar erros (", ["count"], ")"],
   "41cad1acff9b5f6e": ["Pesquise ou use ", ["example"]],
   "9819662b315e6504": ["Mesclar ", ["term", "select", { "cr": "a solicitação de alteração", "mr": "o merge request", "other": "o pull request" }]],
   "46662d828180d1bc": "Marcar como pronto para revisão",

@@ -95,6 +95,37 @@ export function pullRequestProjectChoices<
   );
 }
 
+export function pullRequestListNotices(
+  errors: readonly {
+    readonly environmentId: EnvironmentId;
+    readonly projectId?: string;
+    readonly projectTitle?: string;
+    readonly message: string;
+  }[],
+  projects: readonly FilterProject[],
+  hasResults: boolean,
+) {
+  const notices = new Map<string, string>();
+  for (const error of errors) {
+    const project = projects.find(
+      (item) => item.environmentId === error.environmentId && item.id === error.projectId,
+    );
+    // Several machines can report the same repository failure. A title alone isn't an identity.
+    const repository = project?.repositoryIdentity?.canonicalKey?.toLowerCase();
+    const key = JSON.stringify([
+      repository ? "repository" : error.projectId ? "project" : "environment",
+      repository ?? error.projectId ?? error.environmentId,
+      error.message,
+    ]);
+    const title = project?.title ?? error.projectTitle;
+    if (!notices.has(key)) notices.set(key, title ? `${title}: ${error.message}` : error.message);
+  }
+  return {
+    grouped: hasResults && notices.size > 1,
+    details: Array.from(notices, ([key, message]) => ({ key, message })),
+  };
+}
+
 export function pullRequestListKey(
   item: Pick<PullRequestListEntry, "host" | "repository" | "number">,
 ) {

@@ -1098,6 +1098,8 @@
   "cbfec98cfb7088bb": "Kunde inte läsa in pull requests",
   "76f19bbff9d34c06": "Inga matchande pull requests",
   "d8d33036a2394ac1": "Pull requests från de valda miljöernas projekt visas här.",
+  "f3264a9142895b11": ["Dölj fel (", ["count"], ")"],
+  "9eeb4007423abe1f": ["Visa fel (", ["count"], ")"],
   "41cad1acff9b5f6e": ["Sök, eller ", ["example"]],
   "9819662b315e6504": ["Merga ", ["term", "select", { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }]],
   "46662d828180d1bc": "Markera som redo för granskning",

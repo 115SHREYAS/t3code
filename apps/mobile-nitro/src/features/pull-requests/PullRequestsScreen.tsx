@@ -4,6 +4,7 @@ import {
   filterPullRequestList,
   pullRequestListCoveredRepositories,
   pullRequestListFacets,
+  pullRequestListNotices,
   pullRequestListRowsAreEqual,
   pullRequestProjectChoices,
   pullRequestViewMatches,
@@ -62,7 +63,6 @@ import {
   type EnvironmentPullRequestListEntry,
   pullRequestListInput,
   pullRequestListKey,
-  pullRequestListNotices,
 } from "./pullRequestList.ts";
 import { PullRequestListFilters, usePullRequestListFilters } from "./PullRequestListFilters.tsx";
 import {
@@ -71,6 +71,7 @@ import {
   openPullRequestReference,
   selectPullRequestRowAction,
 } from "./pullRequestListActions.ts";
+import { CardRow } from "./PullRequestUI.tsx";
 import { PullRequestListRow } from "./PullRequestListRow.tsx";
 import { usePullRequestList } from "./usePullRequestList.ts";
 import { usePullRequestListControls } from "./usePullRequestListControls.ts";
@@ -81,7 +82,12 @@ type Rows = {
     readonly entry: EnvironmentPullRequestListEntry;
     readonly selected: boolean;
   };
-  notice: { readonly message: string };
+  noticeSummary: {
+    readonly title: string;
+    readonly expanded: boolean;
+    readonly onPress: () => void;
+  };
+  notice: { readonly message: string; readonly full: boolean };
   message: { readonly icon: string; readonly title: string; readonly detail: string };
   skeleton: { readonly index: number };
   more: { readonly loading: boolean; readonly error: string | null };
@@ -123,7 +129,10 @@ const rowContent: NonNullable<ListDataSourceConfig<Rows>["isContentEqualByType"]
   pullRequest: (left, right) =>
     left.data.selected === right.data.selected &&
     pullRequestListRowsAreEqual(left.data.entry, right.data.entry),
-  notice: (left, right) => left.data.message === right.data.message,
+  noticeSummary: (left, right) =>
+    left.data.title === right.data.title && left.data.expanded === right.data.expanded,
+  notice: (left, right) =>
+    left.data.message === right.data.message && left.data.full === right.data.full,
   message: (left, right) =>
     left.data.icon === right.data.icon &&
     left.data.title === right.data.title &&
@@ -168,7 +177,8 @@ const renderers: ListRenderers<Rows> = {
   pullRequest: ({ item }) => (
     <PullRequestRow entry={item.data.entry} selected={item.data.selected} />
   ),
-  notice: ({ item }) => <ForgeListNotice message={item.data.message} />,
+  noticeSummary: ({ item }) => <CardRow icon="exclamationmark.triangle" {...item.data} />,
+  notice: ({ item }) => <ForgeListNotice {...item.data} />,
   message: ({ item }) => (
     <ListMessage icon={item.data.icon} title={item.data.title} detail={item.data.detail} />
   ),
@@ -344,7 +354,7 @@ export function PullRequestsScreen() {
               ? {
                   icon: "exclamationmark.triangle",
                   title: m(msg("Couldn't load pull requests")),
-                  detail: list.failures.join("\n"),
+                  detail: list.failures.map((failure) => failure.message).join("\n"),
                 }
               : {
                   icon: "arrow.triangle.pull",
@@ -366,26 +376,47 @@ export function PullRequestsScreen() {
   );
   // The notices name the projects that could not be read, so an empty list is not "no matches".
   const readFailed = connectedIds.size > 0 && (listing?.errors.length ?? 0) > 0;
-  const notices = useMemo(
-    () =>
-      pullRequestListNotices(
-        list.loadMoreError === null && listing !== null ? list.failures : [],
-        listing?.errors ?? [],
-      ),
-    [list.failures, list.loadMoreError, listing],
+  const notices = pullRequestListNotices(
+    [
+      ...(list.loadMoreError === null && listing !== null ? list.failures : []),
+      ...(listing?.errors ?? []),
+    ],
+    projects,
+    entries.length > 0,
   );
+  const [expandedScope, setExpandedScope] = useState<string | null>(null);
+  const scope = notices.grouped ? JSON.stringify(targets) : "";
+  const expanded = expandedScope === scope;
 
   const [rows] = useState(() => new ListDataSource<Rows>({ isContentEqualByType: rowContent }));
 
   // The native List owns its rows outside React; skip no-op snapshots and defer while scrolling.
   useEffect(() => {
+    const noticeRows: Array<ListItem<Rows>> = [];
+    if (notices.grouped) {
+      const count = notices.details.length;
+      noticeRows.push({
+        type: "noticeSummary",
+        key: `noticeSummary:${scope}`,
+        data: {
+          title: expanded ? m(msg`Hide errors (${{ count }})`) : m(msg`Show errors (${{ count }})`),
+          expanded,
+          onPress: () => setExpandedScope(expanded ? null : scope),
+        },
+      });
+    }
+    if (!notices.grouped || expanded) {
+      for (const { key, message } of notices.details) {
+        noticeRows.push({
+          type: "notice",
+          key: `notice:${key}`,
+          data: { message, full: notices.grouped },
+        });
+      }
+    }
     const next: Array<ListItem<Rows>> = [
       { type: "filters" as const, key: "filters", data: {} },
-      ...notices.map((message) => ({
-        type: "notice" as const,
-        key: `notice:${message}`,
-        data: { message },
-      })),
+      ...noticeRows,
       ...(entries.length === 0
         ? emptyMessage === null
           ? FORGE_LIST_SKELETON_ROWS
@@ -435,6 +466,9 @@ export function PullRequestsScreen() {
     list.loadingMore,
     listing,
     notices,
+    expanded,
+    scope,
+    m,
     rows,
     readFailed,
     selectedPrKey,
